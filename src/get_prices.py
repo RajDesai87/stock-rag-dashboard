@@ -1,3 +1,4 @@
+#NewsAPI (good for recent/live data going forward)
 import yfinance as yf
 import pandas as pd
 tickers = ["AAPL", "TSLA", "MSFT", "NVDA", "AMZN"]
