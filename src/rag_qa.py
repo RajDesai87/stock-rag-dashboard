@@ -63,8 +63,8 @@ class RAGQueryEngine:
             return "N/A", 0.50, 0.0
             
         latest_row = ticker_df.iloc[-1]
-        X_raw = latest_row[FEATURE_COLS].values.reshape(1, -1)
-        X_scaled = self.scaler.transform(X_raw)
+        X_raw_df = pd.DataFrame([latest_row[FEATURE_COLS].values], columns=FEATURE_COLS)
+        X_scaled = self.scaler.transform(X_raw_df)
         
         pred = self.model.predict(X_scaled)[0]
         prob = self.model.predict_proba(X_scaled)[0][pred]

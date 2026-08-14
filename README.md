@@ -12,5 +12,7 @@ create_features.py
 check_features.py(check)
 train_models.py
 eval_models.py(check)
-backtest.py
+backtest.py(check)
 check_backtest.py(check)
+rag_qa.py
+test_rag_qa.py(check)
