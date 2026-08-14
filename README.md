@@ -6,3 +6,5 @@ add_technical_features.py
 build_vector_store.py
 retriever.py
 test_retrieval.py(check)
+extract_sentiment.py
+check_sentiment.py(check)
