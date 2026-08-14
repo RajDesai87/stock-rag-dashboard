@@ -10,3 +10,7 @@ extract_sentiment.py
 check_sentiment.py(check)
 create_features.py
 check_features.py(check)
+train_models.py
+eval_models.py(check)
+backtest.py
+check_backtest.py(check)
