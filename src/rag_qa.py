@@ -1,11 +1,22 @@
 import os
+import sys
 import pickle
 import pandas as pd
 import numpy as np
 from dotenv import load_dotenv
 
-from retriever import NewsRetriever
-from train_models import FEATURE_COLS
+# Ensure src directory is in sys.path
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
+try:
+    from retriever import NewsRetriever
+except ImportError:
+    from src.retriever import NewsRetriever
+
+try:
+    from train_models import FEATURE_COLS
+except ImportError:
+    from src.train_models import FEATURE_COLS
 
 load_dotenv()
 
@@ -29,7 +40,7 @@ TICKER_MAP = {
 class RAGQueryEngine:
     def __init__(self):
         print("Initializing RAG Query Engine...")
-        self.retriever = NewsRetriever()
+        self.retriever = None  # Lazy load on first query
         
         # Load trained ML model & scaler
         self.model = None
@@ -77,7 +88,10 @@ class RAGQueryEngine:
         if not ticker:
             ticker = self.detect_ticker(query)
             
-        # 1. Retrieve news articles
+        # 1. Retrieve news articles (Lazy Load Retriever)
+        if self.retriever is None:
+            self.retriever = NewsRetriever()
+            
         retrieved_df = self.retriever.retrieve(query, ticker=ticker, top_k=top_k)
         
         # 2. Get ML Model Prediction

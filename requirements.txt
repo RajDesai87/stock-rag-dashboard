@@ -1,6 +1,7 @@
 yfinance
 requests
 pandas
+numpy
 sentence-transformers
 faiss-cpu
 scikit-learn
@@ -8,4 +9,5 @@ xgboost
 streamlit
 plotly
 python-dotenv
-anthropic
+vaderSentiment
+groq
