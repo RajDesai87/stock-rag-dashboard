@@ -1,8 +1,3 @@
-#Kaggle historical financial news dataset (for a longer backtest window): 
-# Search Kaggle for "financial news headlines" or "stock news dataset" — several have 
-#  2-5+ years of headlines pre-scraped and ready to filter by ticker/company name.
-# This is genuinely the faster path if you want a longer backtest, since you skip API rate 
-#  limits entirely.
 import requests
 import pandas as pd
 import os

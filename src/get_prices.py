@@ -1,9 +1,9 @@
-# #NewsAPI (good for recent/live data going forward)
-# import yfinance as yf
-# import pandas as pd
-# tickers = ["AAPL", "TSLA", "MSFT", "NVDA", "AMZN"]
+import yfinance as yf
+import pandas as pd
+tickers = ["AAPL", "TSLA", "MSFT", "NVDA", "AMZN"]
 
-# for ticker in tickers:
-#     df = yf.download(ticker, period="1y", interval="1d")
-#     df.to_csv(f"data/raw/{ticker}_prices.csv")
-#     print(f"Saved {ticker}: {len(df)} rows")
+for ticker in tickers:
+    df = yf.download(ticker, period="1y", interval="1d", multi_level_index=False)
+    df.reset_index(inplace=True)
+    df.to_csv(f"data/raw/{ticker}_prices.csv", index=False)
+    print(f"Saved {ticker}: {len(df)} rows")
