@@ -96,7 +96,6 @@ stock-rag-dashboard/
 │   ├── get_news.py           # [check] Download raw news articles
 │   ├── clean_news.py         # [check] Clean HTML, remove duplicates (Cosine Similarity)
 │   ├── align_dates.py        # [check] Align news timestamps to market trading days
-│   ├── add_technical_features.py # [check] Compute RSI, MA5, MA20, Volatility
 │   ├── build_vector_store.py # [check] Generate embeddings & build FAISS index
 │   ├── retriever.py          # [check] Fast top-k vector search engine
 │   ├── extract_sentiment.py  # [check] LLM sentiment extraction & sanitizer
