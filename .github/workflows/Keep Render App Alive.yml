@@ -1,0 +1,17 @@
+name: Keep Render App Alive
+
+on:
+  schedule:
+    # Runs every 10 minutes automatically
+    - cron: '*/10 * * * *'
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render Web Service
+        run: |
+          # Replace URL below with your actual deployed Render URL
+          curl -s -I https://stock-rag-dashboard.onrender.com || true
+          echo "Successfully pinged Render app at $(date)"
