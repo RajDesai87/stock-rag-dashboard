@@ -90,10 +90,14 @@ def predict_direction_fast(ticker: str):
     sent_mean = float(latest_row["sentiment_mean"])
     return direction, prob, sent_mean
 
+try:
+    from config import TICKERS
+except ImportError:
+    from src.config import TICKERS
+
 # Sidebar Controls
 st.sidebar.title("🔍 Controls & Filters")
-tickers = ["AAPL", "TSLA", "MSFT", "NVDA", "AMZN"]
-selected_ticker = st.sidebar.selectbox("Select Stock Ticker", tickers, index=0)
+selected_ticker = st.sidebar.selectbox("Select Stock Ticker", TICKERS, index=0)
 
 if features_df is not None:
     min_date = features_df["Date"].min().date()
@@ -109,10 +113,17 @@ st.title(f"📈 {selected_ticker} — Sentiment RAG & ML Prediction Dashboard")
 
 if features_df is not None:
     ticker_data = features_df[features_df["ticker"] == selected_ticker].sort_values(by="Date").reset_index(drop=True)
+    if len(ticker_data) == 0:
+        st.warning(f"No data available for {selected_ticker}.")
+        st.stop()
+
     latest_row = ticker_data.iloc[-1]
-    prev_row = ticker_data.iloc[-2] if len(ticker_data) > 1 else latest_row
-    
-    price_change = ((latest_row["Close"] - prev_row["Close"]) / prev_row["Close"]) * 100
+    if len(ticker_data) > 1:
+        prev_row = ticker_data.iloc[-2]
+        price_change = ((latest_row["Close"] - prev_row["Close"]) / prev_row["Close"]) * 100 if prev_row["Close"] != 0 else 0.0
+    else:
+        prev_row = latest_row
+        price_change = 0.0
     
     # Predict Direction Fast
     direction, confidence, avg_sent = predict_direction_fast(selected_ticker)
@@ -128,8 +139,9 @@ if features_df is not None:
         sent_color = "Bullish" if latest_row['sentiment_mean'] > 0.05 else ("Bearish" if latest_row['sentiment_mean'] < -0.05 else "Neutral")
         st.metric("Daily Sentiment Mean", f"{latest_row['sentiment_mean']:+.2f}", sent_color)
     with col4:
-        sharpe = backtest_metrics.get("sharpe_ratio", 3.66) if backtest_metrics else 3.66
-        st.metric("Strategy Sharpe Ratio", f"{sharpe:.2f}", "Outperformance: +7.58%")
+        sharpe = backtest_metrics.get("sharpe_ratio", 1.13) if backtest_metrics else 1.13
+        outperf = backtest_metrics.get("outperformance_pct", -0.39) if backtest_metrics else -0.39
+        st.metric("Strategy Sharpe Ratio", f"{sharpe:.2f}", f"Outperformance: {outperf:+.2f}%")
 
     st.markdown("---")
 

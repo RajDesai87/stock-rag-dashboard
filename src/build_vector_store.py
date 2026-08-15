@@ -10,7 +10,7 @@ METADATA_PATH = "data/processed/news_metadata.pkl"
 
 def build_vector_store():
     # 1. Load and chunk news data
-    df = process_and_chunk_news("data/processed/news_aligned.csv")
+    df = process_and_chunk_news("data/processed/news_with_sentiment.csv")
     
     # 2. Load embedding model
     print("Loading embedding model (all-MiniLM-L6-v2)...")
@@ -34,7 +34,7 @@ def build_vector_store():
     print(f"Saved FAISS index ({index.ntotal} vectors) to {INDEX_PATH}")
     
     # 7. Save metadata dataframe
-    metadata = df[["chunk_id", "ticker", "trading_date", "title", "chunk_text", "source", "url", "publishedAt"]].copy()
+    metadata = df[["chunk_id", "ticker", "trading_date", "title", "chunk_text", "source", "url", "publishedAt", "sentiment_score", "sentiment_label"]].copy()
     with open(METADATA_PATH, "wb") as f:
         pickle.dump(metadata, f)
     print(f"Saved metadata to {METADATA_PATH}")

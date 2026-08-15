@@ -1,8 +1,15 @@
+import os
+import sys
 import requests
 import pandas as pd
-import os
 from datetime import date, timedelta
 from dotenv import load_dotenv
+
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+try:
+    from config import LOOKBACK_DAYS, TICKER_COMPANY_MAP
+except ImportError:
+    from src.config import LOOKBACK_DAYS, TICKER_COMPANY_MAP
 
 load_dotenv()
 API_KEY = os.getenv("NEWSAPI_KEY")
@@ -22,12 +29,11 @@ def fetch_news(query, from_date, to_date):
     return r.json().get("articles", [])
 
 today = date.today()
-from_date = (today - timedelta(days=30)).strftime("%Y-%m-%d")
+from_date = (today - timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
 to_date = today.strftime("%Y-%m-%d")
 
-tickers = {"AAPL": "Apple", "TSLA": "Tesla", "MSFT": "Microsoft", "NVDA": "NVIDIA", "AMZN": "Amazon"}
 all_articles = []
-for ticker, company_name in tickers.items():
+for ticker, company_name in TICKER_COMPANY_MAP.items():
     articles = fetch_news(company_name, from_date, to_date)
     for a in articles:
         a["ticker"] = ticker

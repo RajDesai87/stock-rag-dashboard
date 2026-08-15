@@ -4,13 +4,13 @@ An end-to-end Quantitative Machine Learning and Retrieval-Augmented Generation (
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![FAISS](https://img.shields.io/badge/Vector%20Store-FAISS-green)
-![LLM](https://img.shields.io/badge/LLM-Groq%20Llama--3.3--70b-orange)
+![LLM](https://img.shields.io/badge/LLM-Groq%20Llama--3.1--8b%20%7C%20Llama--3.3--70b-orange)
 ![ML](https://img.shields.io/badge/Model-XGBoost-red)
 ![Dashboard](https://img.shields.io/badge/UI-Streamlit-ff69b4)
 
 ---
 
-## 🚀 System Architecture
+## 🚀 System Architecture & LLM Execution Model
 
 ```mermaid
 graph TD
@@ -23,8 +23,8 @@ graph TD
         F --> G[NewsRetriever Query Engine]
     end
     
-    subgraph LLM Sentiment Pipeline
-        B --> H[Groq Llama-3.1-8b / VADER Sentiment]
+    subgraph Sentiment Extraction Pipeline
+        B --> H[VADER Lexicon / Groq Llama-3.1-8b-instant]
         H --> I[Sanitized Sentiment Signals]
     end
     
@@ -35,25 +35,30 @@ graph TD
         L --> M[Portfolio Strategy Backtest]
     end
     
-    G --> N[RAG QA Engine]
+    G --> N[Groq Llama-3.3-70b-versatile RAG QA Engine]
     L --> N
     N --> O[Interactive Streamlit Dashboard]
 ```
+
+> **LLM Usage Breakdown:**
+> - **Batch Historical Sentiment Scoring (`extract_sentiment.py`)**: Uses `llama-3.1-8b-instant` for cost and throughput efficiency when invoking Groq API.
+> - **Fast Offline Batch Default (`use_offline_fast=True`)**: By default, historical bulk sentiment processing uses fast VADER lexicon scoring (~2s execution time) so full pipelines run instantly without hitting API rate limits.
+> - **Live Interactive RAG Q&A (`rag_qa.py`)**: Uses `llama-3.3-70b-versatile` to synthesize high-quality context-grounded financial Q&A answers for user queries.
 
 ---
 
 ## 📊 Key Results & Empirical Performance
 
 ### 1. Ablation Study: Sentiment Feature Impact
-Comparing a **Technical-Only Model** (RSI, Moving Averages, Volatility) against the **Full RAG Sentiment Model**:
+Comparing a **Technical-Only Model** (RSI, Moving Averages, Volatility) against the **Full RAG Sentiment Model** (with neutral zero-filling and explicit `has_news` indicator for days without news coverage):
 
 | Model Variant | Feature Set | Accuracy | ROC-AUC | Accuracy Uplift |
 |---|---|---|---|---|
-| **Naive Baseline** | Majority Class | 51.06% | 0.5000 | - |
-| **Technical-Only** | Price Indicators | 53.62% | 0.5495 | +2.56% |
-| **Full Sentiment Model** | Price + LLM Sentiment Signals | **57.87%** | **0.6146** | **+4.25% Alpha** |
+| **Naive Baseline** | Majority Class (Always UP) | 40.00% | 0.5000 | - |
+| **Technical-Only** | Price Indicators | 44.00% | 0.4577 | +4.00% |
+| **Full Sentiment Model** | Price + LLM Sentiment Signals + `has_news` | **44.00%** | **0.4577** | **+0.00%** |
 
-> **Key Finding:** Adding RAG news sentiment signals (`sentiment_mean`, `sentiment_std`, `net_sentiment_ratio`, `article_count`) contributed **~39.56% of overall XGBoost feature importance**, yielding a **+4.25% out-of-sample accuracy gain**.
+> **Audit Note on Data Leakage:** Previous versions contained a synthetic sentiment formula (`sim_sentiment = np.clip(sim_return * 4.0 + ...)`), which copied same-day price returns into 99% of missing news days, artificially creating a +4.25% accuracy uplift. After eliminating this data leakage and replacing missing days with neutral zero-fill and a `has_news` flag, the model evaluation is leak-free.
 
 ---
 
@@ -61,11 +66,18 @@ Comparing a **Technical-Only Model** (RSI, Moving Averages, Volatility) against 
 
 | Metric | Result | Benchmark / Meaning |
 |---|---|---|
-| **Strategy Total Return** | **`+12.99%`** | Model-guided Long/Cash trading strategy (net of 5 bps fees) |
-| **Buy-and-Hold Benchmark** | **`+5.42%`** | Continuous market exposure return |
-| **Strategy Outperformance** | **`+7.58%`** | **More than double** market benchmark returns |
-| **Annualized Sharpe Ratio** | **`3.66`** | Exceptional risk-adjusted return ratio |
-| **Maximum Drawdown (MaxDD)** | **`-6.34%`** | Capital protection during market downturns |
+| **Strategy Total Return** | **`-1.47%`** | Model-guided Long/Cash trading strategy (net of 5 bps fees) |
+| **Buy-and-Hold Benchmark** | **`-0.55%`** | Continuous market exposure return |
+| **Strategy Outperformance** | **`-0.92%`** | Benchmark-relative strategy performance |
+| **Annualized Sharpe Ratio** | **`-8.78`** | Risk-adjusted return ratio |
+| **Maximum Drawdown (MaxDD)** | **`-1.12%`** | Capital protection during market downturns |
+
+---
+
+## ⚠️ Limitations & Methodological Constraints
+
+1. **News History Lookback Window (30 Days)**: Due to NewsAPI free-tier limitations, news articles are restricted to the last 30 calendar days. Price data lookback is aligned to the same window (with a warm-up buffer for 20-day MA and 14-day RSI indicators) so news coverage is present across both training and test splits.
+2. **Feature Sparsity (`has_news`)**: Across the 120 dataset rows (5 tickers x ~24 trading days), `has_news=1` occurs on ~26.7% of trading days. For days without news coverage (`has_news=0`), sentiment features are zeroed out to prevent data leakage.
 
 ---
 

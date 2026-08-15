@@ -11,7 +11,7 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 from xgboost import XGBClassifier
 
 FEATURE_COLS = [
-    "sentiment_mean", "sentiment_std", "article_count", "net_sentiment_ratio",
+    "sentiment_mean", "sentiment_std", "article_count", "net_sentiment_ratio", "has_news",
     "return_1d", "ma5_ratio", "ma20_ratio", "rsi_14", "volume_change", "volatility_5d"
 ]
 TARGET_COL = "target_direction"

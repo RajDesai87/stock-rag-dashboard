@@ -101,8 +101,10 @@ class RAGQueryEngine:
         context_lines = []
         if len(retrieved_df) > 0:
             for idx, row in retrieved_df.iterrows():
+                sent_lbl = row.get("sentiment_label", "NEUTRAL") if pd.notna(row.get("sentiment_label")) else "NEUTRAL"
+                sent_sc = float(row.get("sentiment_score", 0.0)) if pd.notna(row.get("sentiment_score")) else 0.0
                 context_lines.append(
-                    f"- [{row['trading_date']}] \"{row['title']}\" (Sentiment Score: {row['similarity_score']:.2f})\n  Summary: {row['chunk_text'][:250]}..."
+                    f"- [{row['trading_date']}] \"{row['title']}\" (Relevance: {row['similarity_score']:.2f}, Sentiment: {sent_lbl} {sent_sc:+.2f})\n  Summary: {row['chunk_text'][:250]}..."
                 )
             context_text = "\n\n".join(context_lines)
         else:

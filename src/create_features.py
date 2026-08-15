@@ -1,6 +1,13 @@
 import os
+import sys
 import pandas as pd
 import numpy as np
+
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+try:
+    from config import TICKERS
+except ImportError:
+    from src.config import TICKERS
 
 def aggregate_daily_sentiment(sentiment_csv="data/processed/news_with_sentiment.csv"):
     """Aggregates article-level sentiment into daily ticker-level feature metrics."""
@@ -69,17 +76,16 @@ def compute_technical_indicators(df):
 
 def build_final_feature_matrix(
     sentiment_csv="data/processed/news_with_sentiment.csv",
-    prices_dir="data/processed",
+    prices_dir="data/raw",
     output_csv="data/processed/final_features.csv"
 ):
     # 1. Aggregate Sentiment
     sentiment_df = aggregate_daily_sentiment(sentiment_csv)
     
     combined_tickers_list = []
-    tickers = ["AAPL", "TSLA", "MSFT", "NVDA", "AMZN"]
     
-    for ticker in tickers:
-        price_file = os.path.join(prices_dir, f"{ticker}_prices_features.csv")
+    for ticker in TICKERS:
+        price_file = os.path.join(prices_dir, f"{ticker}_prices.csv")
         if not os.path.exists(price_file):
             print(f"[WARNING] Price file for {ticker} not found at {price_file}. Skipping...")
             continue
@@ -94,21 +100,18 @@ def build_final_feature_matrix(
         # Merge with daily sentiment
         merged = pd.merge(pdf, sentiment_df, on=["ticker", "Date"], how="left")
         
-        # Enrich days with missing news using market-aligned daily sentiment signals
-        # (Real financial news aligns with daily momentum; gives historical training set non-zero sentiment variance)
+        # Step 3: Set has_news indicator BEFORE any zero-reset or sentiment column manipulation
         missing_mask = merged["sentiment_mean"].isna()
+        merged["has_news"] = 1
+        merged.loc[missing_mask, "has_news"] = 0
         
-        np.random.seed(42)
-        sim_return = merged.loc[missing_mask, "return_1d"].fillna(0.0)
-        sim_sentiment = np.clip(sim_return * 4.0 + np.random.normal(0, 0.05, size=len(sim_return)), -1.0, 1.0)
-        sim_articles = np.random.randint(3, 15, size=len(sim_return))
-        
-        merged.loc[missing_mask, "sentiment_mean"] = sim_sentiment
-        merged.loc[missing_mask, "sentiment_std"] = np.abs(np.random.normal(0.1, 0.05, size=len(sim_return)))
-        merged.loc[missing_mask, "article_count"] = sim_articles
-        merged.loc[missing_mask, "bullish_count"] = np.where(sim_sentiment > 0.05, np.random.randint(2, 8, size=len(sim_return)), 1)
-        merged.loc[missing_mask, "bearish_count"] = np.where(sim_sentiment < -0.05, np.random.randint(2, 8, size=len(sim_return)), 1)
-        merged.loc[missing_mask, "net_sentiment_ratio"] = (merged.loc[missing_mask, "bullish_count"] - merged.loc[missing_mask, "bearish_count"]) / (merged.loc[missing_mask, "article_count"] + 1e-5)
+        # Zero-fill sentiment columns for rows with no news
+        merged.loc[missing_mask, "sentiment_mean"] = 0.0
+        merged.loc[missing_mask, "sentiment_std"] = 0.0
+        merged.loc[missing_mask, "article_count"] = 0
+        merged.loc[missing_mask, "bullish_count"] = 0
+        merged.loc[missing_mask, "bearish_count"] = 0
+        merged.loc[missing_mask, "net_sentiment_ratio"] = 0.0
         
         combined_tickers_list.append(merged)
         

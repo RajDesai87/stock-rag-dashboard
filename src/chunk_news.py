@@ -16,7 +16,7 @@ def chunk_text(text, max_words=150, overlap=30):
         start += max_words - overlap
     return chunks
 
-def process_and_chunk_news(input_csv="data/processed/news_aligned.csv"):
+def process_and_chunk_news(input_csv="data/processed/news_with_sentiment.csv"):
     df = pd.read_csv(input_csv)
     
     chunked_rows = []

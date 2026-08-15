@@ -1,4 +1,5 @@
 import pandas as pd
+from train_models import FEATURE_COLS
 
 def inspect_features(filepath="data/processed/final_features.csv"):
     df = pd.read_csv(filepath)
@@ -19,17 +20,12 @@ def inspect_features(filepath="data/processed/final_features.csv"):
         print(f"  {name}: {count} days ({percentages[label]:.2f}%)")
         
     print("\n--- Feature Correlation with Target Direction ---")
-    feature_cols = [
-        "sentiment_mean", "sentiment_std", "article_count", "net_sentiment_ratio",
-        "return_1d", "ma5_ratio", "ma20_ratio", "rsi_14", "volume_change", "volatility_5d"
-    ]
-    
-    correlations = df[feature_cols].apply(lambda col: col.corr(df["target_direction"]))
+    correlations = df[FEATURE_COLS].apply(lambda col: col.corr(df["target_direction"]))
     corr_df = pd.DataFrame({"Pearson Correlation": correlations}).sort_values(by="Pearson Correlation", ascending=False)
     print(corr_df)
     
     print("\n--- Feature Summary Statistics ---")
-    print(df[feature_cols].describe().T[["mean", "std", "min", "50%", "max"]])
+    print(df[FEATURE_COLS].describe().T[["mean", "std", "min", "50%", "max"]])
 
 if __name__ == "__main__":
     inspect_features()

@@ -40,15 +40,11 @@ def get_vader_analyzer():
     global _VADER_ANALYZER
     if _VADER_ANALYZER is None:
         try:
-            import nltk
-            from nltk.sentiment.vader import SentimentIntensityAnalyzer
-            try:
-                _VADER_ANALYZER = SentimentIntensityAnalyzer()
-            except LookupError:
-                nltk.download("vader_lexicon", quiet=True)
-                _VADER_ANALYZER = SentimentIntensityAnalyzer()
-        except Exception:
-            _VADER_ANALYZER = False  # fallback to rule-based
+            from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+            _VADER_ANALYZER = SentimentIntensityAnalyzer()
+        except Exception as e:
+            print(f"\n[WARNING] Failed to load vaderSentiment analyzer ({e}). Falling back to rule-based keyword counting.")
+            _VADER_ANALYZER = False
     return _VADER_ANALYZER
 
 def analyze_sentiment_offline(title: str, text: str):
@@ -73,9 +69,10 @@ def analyze_sentiment_offline(title: str, text: str):
             
             reasoning = f"Offline VADER lexicon compound score: {compound:.2f}"
             return compound, label, reasoning
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"\n[WARNING] VADER polarity score calculation failed ({e}). Falling back to keyword counting.")
             
+    print("\n[WARNING] Keyword-counting fallback path triggered for article sentiment scoring.")
     # Simple Keyword Fallback
     lower_text = combined.lower()
     bull_words = ["growth", "beat", "up", "soared", "profit", "gain", "upgrade", "record", "bullish", "rally"]
