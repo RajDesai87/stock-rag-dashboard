@@ -3,6 +3,7 @@ import sys
 import pickle
 import pandas as pd
 import numpy as np
+import streamlit as st
 from dotenv import load_dotenv
 
 # Ensure src directory is in sys.path
@@ -37,19 +38,25 @@ TICKER_MAP = {
     "AMAZON": "AMZN", "AMZN": "AMZN"
 }
 
+@st.cache_resource
+def load_best_model_and_scaler():
+    model = None
+    scaler = None
+    if os.path.exists("data/processed/best_model.pkl"):
+        with open("data/processed/best_model.pkl", "rb") as f:
+            model = pickle.load(f)
+    if os.path.exists("data/processed/scaler.pkl"):
+        with open("data/processed/scaler.pkl", "rb") as f:
+            scaler = pickle.load(f)
+    return model, scaler
+
 class RAGQueryEngine:
     def __init__(self):
         print("Initializing RAG Query Engine...")
         self.retriever = None  # Lazy load on first query
         
-        # Load trained ML model & scaler
-        self.model = None
-        self.scaler = None
-        if os.path.exists("data/processed/best_model.pkl") and os.path.exists("data/processed/scaler.pkl"):
-            with open("data/processed/best_model.pkl", "rb") as f:
-                self.model = pickle.load(f)
-            with open("data/processed/scaler.pkl", "rb") as f:
-                self.scaler = pickle.load(f)
+        # Load trained ML model & scaler once per app instance
+        self.model, self.scaler = load_best_model_and_scaler()
                 
         # Load feature matrix for latest stock features
         self.features_df = None

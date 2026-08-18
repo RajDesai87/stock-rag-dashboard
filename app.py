@@ -38,15 +38,24 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 @st.cache_resource
+def load_xgb_model():
+    model_path = "data/processed/best_model.pkl"
+    if not os.path.exists(model_path):
+        return None
+    with open(model_path, "rb") as f:
+        return pickle.load(f)
+
+@st.cache_resource
+def load_scaler():
+    scaler_path = "data/processed/scaler.pkl"
+    if not os.path.exists(scaler_path):
+        return None
+    with open(scaler_path, "rb") as f:
+        return pickle.load(f)
+
+@st.cache_resource
 def load_ml_model_and_scaler():
-    model, scaler = None, None
-    if os.path.exists("data/processed/best_model.pkl"):
-        with open("data/processed/best_model.pkl", "rb") as f:
-            model = pickle.load(f)
-    if os.path.exists("data/processed/scaler.pkl"):
-        with open("data/processed/scaler.pkl", "rb") as f:
-            scaler = pickle.load(f)
-    return model, scaler
+    return load_xgb_model(), load_scaler()
 
 @st.cache_data
 def load_features_data():
@@ -63,10 +72,17 @@ def load_backtest_results():
             return json.load(f)
     return None
 
+@st.cache_data
+def load_news_sentiment_data():
+    if os.path.exists("data/processed/news_with_sentiment.csv"):
+        return pd.read_csv("data/processed/news_with_sentiment.csv")
+    return None
+
 # Load Fast Static Resources
 ml_model, ml_scaler = load_ml_model_and_scaler()
 features_df = load_features_data()
 backtest_metrics = load_backtest_results()
+news_sentiment_df = load_news_sentiment_data()
 
 # Lazy RAG Engine Accessor
 def get_rag_engine():
@@ -211,9 +227,8 @@ if features_df is not None:
     # Tab 3: News Feed & Sentiment Table
     with tab3:
         st.subheader(f"Retrieved News & Sentiment Annotations for {selected_ticker}")
-        if os.path.exists("data/processed/news_with_sentiment.csv"):
-            news_df = pd.read_csv("data/processed/news_with_sentiment.csv")
-            ticker_news = news_df[news_df["ticker"] == selected_ticker].sort_values(by="trading_date", ascending=False)
+        if news_sentiment_df is not None:
+            ticker_news = news_sentiment_df[news_sentiment_df["ticker"] == selected_ticker].sort_values(by="trading_date", ascending=False)
             
             st.dataframe(
                 ticker_news[["trading_date", "sentiment_score", "sentiment_label", "title", "sentiment_reasoning"]],
@@ -232,10 +247,8 @@ if features_df is not None:
             bcol4.metric("Max Drawdown", f"{backtest_metrics['max_drawdown_pct']:.2f}%")
             
         st.markdown("### XGBoost Model Feature Importance")
-        if os.path.exists("data/processed/best_model.pkl"):
-            with open("data/processed/best_model.pkl", "rb") as f:
-                model = pickle.load(f)
-            if hasattr(model, "feature_importances_"):
+        model = load_xgb_model()
+        if model is not None and hasattr(model, "feature_importances_"):
                 imp_df = pd.DataFrame({
                     "Feature": FEATURE_COLS,
                     "Importance": model.feature_importances_
