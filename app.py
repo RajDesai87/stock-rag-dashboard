@@ -10,6 +10,7 @@ import streamlit as st
 
 sys.path.insert(0, os.path.abspath("src"))
 
+from src.data_setup import ensure_processed_feature_data
 from src.rag_qa import RAGQueryEngine
 from src.train_models import FEATURE_COLS
 
@@ -59,10 +60,13 @@ def load_ml_model_and_scaler():
 
 @st.cache_data
 def load_features_data():
-    if os.path.exists("data/processed/final_features.csv"):
+    feature_status = ensure_processed_feature_data()
+    if feature_status.get("status") in {"ready", "generated"} and os.path.exists("data/processed/final_features.csv"):
         df = pd.read_csv("data/processed/final_features.csv")
         df["Date"] = pd.to_datetime(df["Date"])
         return df
+    if feature_status.get("status") == "failed":
+        st.warning(feature_status.get("message", "Processed feature data could not be generated automatically."))
     return None
 
 @st.cache_data
@@ -264,4 +268,7 @@ if features_df is not None:
                 st.plotly_chart(fig_imp, use_container_width=True)
 
 else:
-    st.error("No processed feature dataset found at `data/processed/final_features.csv`. Please run Day 5 scripts first.")
+    st.error(
+        "No processed feature dataset is available yet. The app attempted to generate it automatically, "
+        "but the required pipeline artifacts are still missing. Run the data pipeline locally or in CI first."
+    )
