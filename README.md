@@ -141,6 +141,8 @@ Execute the full data ingestion, vector indexing, model training, and backtest p
 python src/run_pipeline.py
 ```
 
+The repository ships the generated files in `data/processed/` for deployment. The Streamlit app reads this frozen snapshot at startup and does not run the pipeline remotely. The dashboard labels the latest snapshot date; rerun the pipeline locally when you want to refresh it.
+
 ### 4. Launch Interactive Streamlit Dashboard
 ```bash
 .venv\Scripts\python.exe -m streamlit run app.py
@@ -149,16 +151,16 @@ Open your browser at **`http://localhost:8501`**.
 
 ---
 
-## 🌐 Free Cloud Deployment (Streamlit Community Cloud)
+## 🌐 Free Cloud Deployment (Render)
 
-1. Push your repository to GitHub.
-2. Visit [share.streamlit.io](https://share.streamlit.io/) and connect your GitHub account.
-3. Select your repository, set main file to `app.py`.
-4. Under **Advanced Settings $\to$ Secrets**, add your API key:
+1. Push the generated `data/processed/` artifacts with your repository.
+2. Create the Render web service from `render.yaml`.
+3. Add `GROQ_API_KEY` as an environment variable only if you want the live RAG chat tab to call Groq.
+
+The dashboard data is a snapshot rather than a live feed. To refresh it, run the pipeline locally with working API keys, then redeploy. For Streamlit Community Cloud, select `app.py` as the main file and add the same optional secret:
    ```toml
    GROQ_API_KEY = "gsk_your_groq_api_key_here"
    ```
-5. Click **Deploy**!
 
 ---
 

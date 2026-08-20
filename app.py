@@ -10,7 +10,6 @@ import streamlit as st
 
 sys.path.insert(0, os.path.abspath("src"))
 
-from src.data_setup import ensure_processed_feature_data
 from src.rag_qa import RAGQueryEngine
 from src.train_models import FEATURE_COLS
 
@@ -60,13 +59,10 @@ def load_ml_model_and_scaler():
 
 @st.cache_data
 def load_features_data():
-    feature_status = ensure_processed_feature_data()
-    if feature_status.get("status") in {"ready", "generated"} and os.path.exists("data/processed/final_features.csv"):
+    if os.path.exists("data/processed/final_features.csv"):
         df = pd.read_csv("data/processed/final_features.csv")
         df["Date"] = pd.to_datetime(df["Date"])
         return df
-    if feature_status.get("status") == "failed":
-        st.warning(feature_status.get("message", "Processed feature data could not be generated automatically."))
     return None
 
 @st.cache_data
@@ -123,6 +119,8 @@ if features_df is not None:
     min_date = features_df["Date"].min().date()
     max_date = features_df["Date"].max().date()
     date_range = st.sidebar.date_input("Select Date Range", [min_date, max_date], min_value=min_date, max_value=max_date)
+    snapshot_date = max_date.strftime("%B %d, %Y").replace(" 0", " ")
+    st.sidebar.caption(f"Frozen snapshot through {snapshot_date}")
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("### 📊 Model Info")

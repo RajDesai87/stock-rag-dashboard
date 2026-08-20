@@ -48,6 +48,13 @@ data/processed/*
 *.faiss
 *.pkl
 *.pickle
+!data/processed/backtest_results.json
+!data/processed/best_model.pkl
+!data/processed/final_features.csv
+!data/processed/news_index.faiss
+!data/processed/news_metadata.pkl
+!data/processed/news_with_sentiment.csv
+!data/processed/scaler.pkl
 
 # Operating System
 .DS_Store
